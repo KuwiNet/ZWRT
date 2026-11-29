@@ -693,8 +693,8 @@ function renderDeviceList(filter) {
 
   });
 
-  // 置顶分组（x86/64 排在最前，其余仍按 target 字母序）
-  const PINNED_TARGETS = ["x86/64"];
+  // 置顶分组（按数组顺序排在最前：x86/64 第一，mediatek/filogic 紧随其后；其余仍按 target 字母序）
+  const PINNED_TARGETS = ["x86/64", "mediatek/filogic"];
 
   const groupRank = (t) => {
 
