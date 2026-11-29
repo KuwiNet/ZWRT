@@ -693,7 +693,18 @@ function renderDeviceList(filter) {
 
   });
 
-  [...groups.keys()].sort().forEach((t) => {
+  // 置顶分组（x86/64 排在最前，其余仍按 target 字母序）
+  const PINNED_TARGETS = ["x86/64"];
+
+  const groupRank = (t) => {
+
+    const i = PINNED_TARGETS.indexOf(t);
+
+    return i < 0 ? PINNED_TARGETS.length : i;
+
+  };
+
+  [...groups.keys()].sort((a, b) => groupRank(a) - groupRank(b) || (a < b ? -1 : a > b ? 1 : 0)).forEach((t) => {
 
     const arr = groups.get(t).sort((a, b) => a.name.localeCompare(b.name));
 
