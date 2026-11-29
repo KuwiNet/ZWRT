@@ -493,6 +493,8 @@ const state = {
 
   device: null,
 
+  deviceNameShown: false,   // 输入框里当前文字由选中设备自动填入（非用户手输），聚焦时按空关键词展示全量
+
   devicePkgs: {},           // 懒加载的 device-pkgs.json：id -> [pkg,...]
 
   devicePkgsLoaded: false,
@@ -557,7 +559,12 @@ async function loadData() {
 
   $("m-devices").textContent = state.devices.length;
 
-  state.device = state.devices[0];
+  // 默认选中 x86/64（自建源覆盖最全）；设备名直接填入输入框，聚焦时仍展示全量列表
+  state.device = state.devices.find((x) => x.target === "x86/64") || state.devices[0];
+
+  const devInp = $("deviceSearch");
+
+  if (devInp && state.device) { devInp.value = state.device.name; state.deviceNameShown = true; }
 
   // 默认加载 x86_64 包目录（自建源覆盖最全，不选设备也能搜到包）；选择设备后按设备架构切换
   await loadCatalog("x86_64");
@@ -622,8 +629,21 @@ function deviceSearchableText(d) {
 
 }
 
-function renderDeviceList(filter) {
+/* 输入框文字若是"选中设备自动填入"的，聚焦/展开时按空关键词展示全量列表（不用先删掉文字） */
 
+function deviceFilterValue() {
+
+  const inp = $("deviceSearch");
+
+  const v = inp ? inp.value : "";
+
+  if (state.deviceNameShown && state.device && v === state.device.name) return "";
+
+  return v;
+
+}
+
+function renderDeviceList(filter) {
   const box = $("deviceList");
 
   box.innerHTML = "";
@@ -791,6 +811,8 @@ async function selectDevice(d) {
   state.device = d;
 
   $("deviceSearch").value = d.name;
+
+  state.deviceNameShown = true;
 
   $("deviceCombo").classList.remove("open");
 
@@ -2272,11 +2294,11 @@ function bindStatic() {
 
   bindFeatures();
 
-  on("deviceSearch", "focus", () => renderDeviceList($("deviceSearch").value));
+  on("deviceSearch", "focus", () => renderDeviceList(deviceFilterValue()));
 
-  on("deviceSearch", "input", () => renderDeviceList($("deviceSearch").value));
+  on("deviceSearch", "input", (e) => { state.deviceNameShown = false; renderDeviceList(e.target.value); });
 
-  on("deviceArrow", "click", () => { const c = $("deviceCombo"); c.classList.contains("open") ? c.classList.remove("open") : renderDeviceList($("deviceSearch").value); });
+  on("deviceArrow", "click", () => { const c = $("deviceCombo"); c.classList.contains("open") ? c.classList.remove("open") : renderDeviceList(deviceFilterValue()); });
 
   document.addEventListener("click", (e) => {
 
